@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#17251d">
+<title>Project Midgard — Mobile Prototype 0.2</title>
+<style>
+:root{--bg:#142019;--panel:#25372b;--gold:#f3d37a;--ink:#f4f0dc;--muted:#b9c7b7;--red:#e86c62;--blue:#68b9e8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101912;color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;touch-action:none}
+#app{height:100dvh;max-width:560px;margin:auto;display:flex;flex-direction:column;background:#1b2a20;position:relative;overflow:hidden}
+header{padding:env(safe-area-inset-top) 12px 8px;background:#17241b;border-bottom:2px solid #40543d;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.logo{font-weight:900;letter-spacing:.5px;color:var(--gold);font-size:14px}
+.sub{font-size:10px;color:var(--muted)}
+#stats{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;padding:8px 12px;background:#24352a;border-bottom:1px solid #435540}
+.stat{font-size:11px;color:var(--muted)}
+.track{height:8px;background:#101811;border:1px solid #56664b;border-radius:8px;overflow:hidden;margin-top:3px}
+.fill{height:100%;width:100%;transition:width .15s}
+#hpFill{background:linear-gradient(90deg,#b73f3f,#f08066)}#spFill{background:linear-gradient(90deg,#3679b5,#73c6ed)}
+#xpFill{background:linear-gradient(90deg,#b28b36,#f3d37a)}
+#world{position:relative;flex:1;min-height:0;background:#426b43;overflow:hidden}
+canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+#toast{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#18251ddd;border:1px solid #87966a;border-radius:14px;padding:7px 12px;font-size:12px;white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.show{opacity:1}
+#hud{padding:8px 10px calc(10px + env(safe-area-inset-bottom));background:#19271e;border-top:2px solid #40543d}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#feed{height:42px;overflow:hidden;font-size:10px;line-height:1.45;color:#d5dfc8;padding:2px 4px 6px}
+.controls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;align-items:center}
+button{border:1px solid #75855b;border-radius:12px;background:linear-gradient(#40563c,#293c2d);color:#fff4d3;font-weight:800;padding:11px 7px;font-size:12px;box-shadow:0 3px 0 #111d15;touch-action:none}
+button:active,button.active{transform:translateY(2px);box-shadow:0 1px 0 #111d15;background:#617746}
+button.gold{background:linear-gradient(#90733a,#59472b);border-color:#d5b66b}
+button.blue{background:linear-gradient(#356e8b,#24485f);border-color:#75c8e9}
+#stickArea{height:92px;display:flex;align-items:center;justify-content:center;position:relative}
+#stick{width:86px;height:86px;border-radius:50%;background:#304332;border:2px solid #81906a;position:relative;box-shadow:inset 0 0 0 8px #26382a}
+#nub{position:absolute;width:34px;height:34px;left:24px;top:24px;border-radius:50%;background:#c5b77b;border:2px solid #f5e3a4;box-shadow:0 2px 4px #111}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.small{font-size:10px;color:var(--muted);text-align:center;margin-top:6px}
+#bottomline{display:flex;justify-content:space-between;font-size:10px;color:#b7c5ad;margin-top:7px}
+#modal{position:absolute;inset:0;background:#0009;display:none;align-items:center;justify-content:center;padding:20px}
+#modal.show{display:flex}
+.dialog{width:100%;max-width:360px;background:#24372a;border:2px solid #9c9b65;border-radius:16px;padding:16px;box-shadow:0 12px 40px #0009}
+.dialog h2{margin:0 0 8px;color:var(--gold);font-size:18px}
+.dialog p{font-size:12px;line-height:1.6;color:#dce5d2}
+#inventory{font-size:12px;line-height:1.8;background:#17251d;padding:10px;border-radius:10px;max-height:190px;overflow:auto}
+@media(min-height:800px){#hud{padding-bottom:calc(16px + env(safe-area-inset-bottom))}#feed{height:48px}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><div><div class="logo">PROJECT MIDGARD</div><div class="sub">初心者訓練場 · MOBILE 0.2</div></div><button id="bagBtn" style="padding:8px 12px">背包</button></header>
+<section id="stats">
+ <div><div class="stat">HP <span id="hpTxt">100 / 100</span></div><div class="track"><div id="hpFill" class="fill"></div></div></div>
+ <div><div class="stat">SP <span id="spTxt">30 / 30</span></div><div class="track"><div id="spFill" class="fill"></div></div></div>
+ <div><div class="stat">Base Lv.<b id="lv">1</b>　Job Lv.<b id="job">1</b></div><div class="track"><div id="xpFill" class="fill" style="width:0%"></div></div></div>
+ <div><div class="stat">Zeny <b id="zeny">0</b>　ATK <b id="atk">12</b></div><div class="track"><div class="fill" style="width:100%;background:#9eaa73"></div></div></div>
+</section>
+<main id="world"><canvas id="game"></canvas><div id="toast"></div></main>
+<section id="hud">
+ <div id="feed">歡迎來到初心者訓練場。靠近波利，試試自動戰鬥！</div>
+ <div class="controls">
+  <div id="stickArea"><div id="stick"><div id="nub"></div></div></div>
+  <div class="actions">
+   <button class="gold" id="autoBtn">自動戰鬥：OFF</button>
+   <button class="blue" id="potionBtn">紅色藥水 ×<span id="potions">5</span></button>
+   <button id="attackBtn">普攻</button>
+   <button id="skillBtn">狂擊 SP 8</button>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:8px"><button id="mapBtn">訓練場</button><button id="restBtn">休息回血</button></div>
+ </div>
+ <div class="small">左側搖桿移動｜右側按鈕戰鬥｜自動戰鬥會追擊附近怪物</div>
+ <div id="bottomline"><span>單機原型・進度存在本次遊玩中</span><span id="mobCount">附近怪物：0</span></div>
+</section>
+<div id="modal"><div class="dialog"><h2>冒險者背包</h2><p>裝備與戰利品</p><div id="inventory"></div><p id="equipInfo"></p><button id="closeBag" style="width:100%;margin-top:10px">返回冒險</button></div></div>
+</div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+let W=360,H=520,scale=1,last=0,auto=false,attackCd=0,skillCd=0,toastTimer=0,feedTimer=0;
+const player={x:180,y:285,hp:100,maxHp:100,sp:30,maxSp:30,lv:1,job:1,xp:0,need:50,zeny:0,potions:5,atk:12,dir:1};
+let mobs=[],drops=[],items=[],joystick={x:0,y:0},dragging=false;
+const names=['波利','小蘑菇'];
+function resize(){const r=canvas.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);const d=Math.min(devicePixelRatio||1,2);canvas.width=Math.floor(W*d);canvas.height=Math.floor(H*d);ctx.setTransform(d,0,0,d,0,0)}
+window.addEventListener('resize',resize);resize();
+function rand(a,b){return a+Math.random()*(b-a)}
+function spawn(){let type=Math.random()<.78?0:1;mobs.push({type,x:rand(22,W-22),y:rand(45,H-45),hp:type?42:28,max:type?42:28,atk:type?7:4,speed:type?19:24,cd:rand(.2,1),hit:0,alive:true})}
+for(let i=0;i<7;i++)spawn();
+function say(s){$('feed').innerHTML=s+'<br>'+ $('feed').innerHTML.split('<br>').slice(0,2).join('<br>')}
+function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),1300)}
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function nearest(){let m=null,d=1e9;for(const x of mobs){let z=dist(player,x);if(x.alive&&z<d){d=z;m=x}}return m}
+function hit(m,power=player.atk){if(!m||!m.alive)return;m.hp-=power;m.hit=.16;if(m.hp<=0){m.alive=false;let z=Math.floor(rand(3,9));player.zeny+=z;let xp=m.type?18:12;gain(xp);drops.push({x:m.x,y:m.y,life:10,label:Math.random()<.14?'黏稠液體':'Zeny',amount:Math.random()<.14?1:z});say(`${names[m.type]} 被擊倒！獲得 EXP ${xp}、${z} Zeny。`);if(Math.random()<.14){items.push('黏稠液體');toast('獲得：黏稠液體！')}setTimeout(()=>{spawn()},1500)}else say(`命中 ${names[m.type]}，造成 ${power} 傷害。`)}
+function gain(n){player.xp+=n;while(player.xp>=player.need){player.xp-=player.need;player.lv++;player.job+=Math.random()<.55?1:0;player.need=Math.floor(player.need*1.35);player.maxHp+=12;player.maxSp+=3;player.atk+=2;player.hp=player.maxHp;player.sp=player.maxSp;say(`Base Level UP！現在 Lv.${player.lv}，能力提升！`);toast('LEVEL UP!')}} 
+function doAttack(){if(attackCd>0)return;let m=nearest();if(!m||dist(player,m)>58){toast('附近沒有可攻擊的怪物');return}attackCd=.48;player.dir=m.x>player.x?1:-1;hit(m)}
+function skill(){if(skillCd>0)return;if(player.sp<8){toast('SP 不足');return}let m=nearest();if(!m||dist(player,m)>72){toast('技能範圍內沒有怪物');return}player.sp-=8;skillCd=2.2;player.dir=m.x>player.x?1:-1;hit(m,player.atk*2+8);toast('狂擊！')}
+function potion(){if(player.potions<=0){toast('紅色藥水不足');return}if(player.hp>=player.maxHp){toast('HP 已滿');return}player.potions--;player.hp=Math.min(player.maxHp,player.hp+45);toast('使用紅色藥水，恢復 HP');say('使用紅色藥水，恢復 45 HP。')}
+function update(dt){attackCd=Math.max(0,attackCd-dt);skillCd=Math.max(0,skillCd-dt);player.sp=Math.min(player.maxSp,player.sp+1.2*dt);if(player.hp<player.maxHp&&player.hp>0)player.hp=Math.min(player.maxHp,player.hp+.45*dt);
+let vx=joystick.x,vy=joystick.y;
+if(auto){let m=nearest();if(m){let d=dist(player,m);if(d>43){vx=(m.x-player.x)/d;vy=(m.y-player.y)/d}else{vx=0;vy=0;if(attackCd<=0)doAttack()}}}
+let mag=Math.hypot(vx,vy);if(mag>1){vx/=mag;vy/=mag}player.x=Math.max(15,Math.min(W-15,player.x+vx*105*dt));player.y=Math.max(35,Math.min(H-15,player.y+vy*105*dt));if(vx)player.dir=vx>0?1:-1;
+for(const m of mobs){if(!m.alive)continue;m.hit=Math.max(0,m.hit-dt);let d=dist(player,m);if(d>28){m.x+=(player.x-m.x)/d*m.speed*dt;m.y+=(player.y-m.y)/d*m.speed*dt}else{m.cd-=dt;if(m.cd<=0){m.cd=1.25;m.hit=.1;player.hp=Math.max(0,player.hp-m.atk);if(player.hp<=0){player.hp=1;player.x=W/2;player.y=H*.65;toast('你暫時撤退了！')}say(`${names[m.type]} 攻擊你，受到 ${m.atk} 傷害。`)}}}
+drops=drops.filter(d=>{d.life-=dt;return d.life>0});
+}
+function px(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+function draw(){ctx.clearRect(0,0,W,H);ctx.fillStyle='#4c7848';ctx.fillRect(0,0,W,H);
+// grass tiles
+for(let y=0;y<H;y+=32)for(let x=0;x<W;x+=32){if(((x/32+y/32)%3)===0){px(x+4,y+8,2,2,'#5d8950');px(x+21,y+23,3,2,'#3e693f')}else{px(x+12,y+5,2,2,'#5b854b')}}
+ // path and decorative shrubs
+ctx.fillStyle='#6c8950';ctx.fillRect(0,H*.82,W,H*.18);
+for(let i=0;i<9;i++){let x=(i*79+23)%W,y=(i*113+40)%H;px(x,y,9,5,'#31583b');px(x+2,y-4,6,5,'#72904c')}
+for(const d of drops){px(d.x-5,d.y-3,10,6,'#f4d36d');px(d.x-2,d.y-6,4,3,'#fff0a5')}
+for(const m of mobs){if(!m.alive)continue;let x=m.x,y=m.y; if(m.type===0){px(x-10,y-6,20,13,m.hit?'#fff':'#e58db8');px(x-7,y-11,14,7,'#f2b4d0');px(x-5,y-1,3,3,'#44283d');px(x+3,y-1,3,3,'#44283d');px(x-6,y+7,12,2,'#bd6f9c')}else{px(x-8,y-10,16,18,m.hit?'#fff':'#b9b95b');px(x-5,y-14,4,7,'#7d8b43');px(x+2,y-14,4,7,'#7d8b43');px(x-4,y-3,2,2,'#293525');px(x+3,y-3,2,2,'#293525')}
+ctx.fillStyle='#233323';ctx.fillRect(x-13,y-18,26,3);ctx.fillStyle='#d95f59';ctx.fillRect(x-13,y-18,26*Math.max(0,m.hp/m.max),3)}
+// player shadow + pixel sword adventurer
+let x=player.x,y=player.y;ctx.fillStyle='#27452d';ctx.beginPath();ctx.ellipse(x,y+9,11,4,0,0,Math.PI*2);ctx.fill();
+px(x-6,y-13,12,13,'#315f9b');px(x-5,y-20,10,8,'#e8c59b');px(x-6,y-22,12,4,'#6a4831');px(x-3,y-17,2,2,'#302b2a');px(x+2,y-17,2,2,'#302b2a');px(x-5,y,4,7,'#57463b');px(x+2,y,4,7,'#57463b');px(x+(player.dir>0?7:-10),y-10,3,15,'#c9cbd0');px(x+(player.dir>0?6:-11),y-12,5,3,'#e9d17b');
+if(auto){ctx.strokeStyle='#f6dc81';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y-8,19,0,Math.PI*2);ctx.stroke()}
+}
+function renderStats(){$('hpTxt').textContent=`${Math.ceil(player.hp)} / ${player.maxHp}`;$('spTxt').textContent=`${Math.floor(player.sp)} / ${player.maxSp}`;$('hpFill').style.width=100*player.hp/player.maxHp+'%';$('spFill').style.width=100*player.sp/player.maxSp+'%';$('xpFill').style.width=100*player.xp/player.need+'%';$('lv').textContent=player.lv;$('job').textContent=player.job;$('zeny').textContent=player.zeny;$('atk').textContent=player.atk;$('potions').textContent=player.potions;$('mobCount').textContent='附近怪物：'+mobs.filter(m=>m.alive).length}
+function loop(t){let dt=Math.min(.04,(t-last)/1000||0);last=t;update(dt);draw();renderStats();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+// joystick
+const stick=$('stick'),nub=$('nub');function setJoy(e){let r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,max=29,d=Math.hypot(dx,dy);if(d>max){dx*=max/d;dy*=max/d}joystick.x=dx/max;joystick.y=dy/max;nub.style.transform=`translate(${dx}px,${dy}px)`}
+stick.addEventListener('pointerdown',e=>{dragging=true;stick.setPointerCapture(e.pointerId);setJoy(e)});stick.addEventListener('pointermove',e=>{if(dragging)setJoy(e)});function endJoy(){dragging=false;joystick={x:0,y:0};nub.style.transform='translate(0,0)'}stick.addEventListener('pointerup',endJoy);stick.addEventListener('pointercancel',endJoy);
+$('autoBtn').onclick=()=>{auto=!auto;$('autoBtn').textContent='自動戰鬥：'+(auto?'ON':'OFF');$('autoBtn').classList.toggle('active',auto);toast(auto?'開始自動戰鬥':'停止自動戰鬥')};
+$('attackBtn').onclick=doAttack;$('skillBtn').onclick=skill;$('potionBtn').onclick=potion;$('restBtn').onclick=()=>{player.hp=Math.min(player.maxHp,player.hp+15);player.sp=Math.min(player.maxSp,player.sp+10);toast('休息恢復 HP / SP')};
+$('bagBtn').onclick=()=>{$('inventory').innerHTML=`紅色藥水 ×${player.potions}<br>黏稠液體 ×${items.filter(x=>x==='黏稠液體').length}<br>Zeny：${player.zeny}<br><br>裝備：初心者短劍（ATK +${player.atk}）`;$('equipInfo').textContent=`Base Lv.${player.lv} / Job Lv.${player.job}`;$('modal').classList.add('show')};$('closeBag').onclick=()=>$('modal').classList.remove('show');
+$('mapBtn').onclick=()=>toast('初心者訓練場 — 怪物持續重生');
+})();
+</script>
+</body>
+</html>
